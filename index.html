@@ -125,6 +125,10 @@ article p{margin:0;color:var(--muted);font-size:14px}
 .due-wrap{margin-top:4px}
 .controls{grid-template-columns:repeat(4,1fr)}
 @media (max-width:860px){
+  .top-inner{flex-wrap:wrap;height:auto;min-height:56px;padding:10px 0;row-gap:8px}
+  .top-actions{flex-wrap:wrap}
+  .btn.sm{padding:6px 10px;font-size:12.5px;white-space:nowrap}
+  .list-head{flex-wrap:wrap;gap:8px}
   .stats{grid-template-columns:repeat(2,1fr)}
   .row{grid-template-columns:44px 1fr 90px 100px}
   .row .hide-sm{display:none}
@@ -214,7 +218,7 @@ function copyText(txt,btn){navigator.clipboard.writeText(txt).then(()=>{const ol
 function topAdmin(locked){
   return '<header class="top"><div class="container top-inner"><a class="brand" href="#/"><span class="dot"></span>Deskfolio</a><div class="top-actions"><a class="btn ghost sm" href="#/portal">Portal</a>'+(locked?'':'<a class="btn ghost sm" href="#/metrics">Metrics</a><button class="btn ghost sm" id="signOut">Sign out</button>')+'</div></div></header>';
 }
-function topPortal(){return '<header class="top"><div class="container top-inner"><a class="brand" href="#/portal"><span class="dot"></span>Deskfolio</a><a class="btn ghost sm" href="#/help">Help</a><span class="muted small">Support portal</span></div></header>'}
+function topPortal(){return '<header class="top"><div class="container top-inner"><a class="brand" href="#/portal"><span class="dot"></span>Deskfolio</a><a class="btn ghost sm" href="#/help">Help</a><span class="muted small">Support portal</span></div></div></header>'}
 function footer(){return '<footer class="foot">Deskfolio · lightweight help desk · demo data stays in this browser</footer>'}
 function stat(n,l){return '<div class="stat"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'}
 function threadHTML(t){
@@ -274,7 +278,7 @@ function viewHelp(){
  $('#hQ').addEventListener('input',e=>{HQ=e.target.value;$('#hList').innerHTML=helpList()});
 }
 function viewLogin(){
-  $('#app').innerHTML=topAdmin(true)+'<div class="login-wrap"><div class="panel login-card"><div class="brand" style="margin-bottom:6px"><span class="dot"></span>Deskfolio</div><h1>Admin sign-in</h1><p class="muted small">Enter the admin password to open the inbox.</p><form id="loginForm"><label for="pw">Password</label><input id="pw" type="password" placeholder="Password" required autofocus><p class="err" id="loginErr"></p><button class="btn block mt16" type="submit">Sign in</button></form><p class="muted small hint">Demo gate: default password <code>deskfolio</code></p></div></div>'+footer();
+  $('#app').innerHTML=topAdmin(true)+'<div class="login-wrap"><div class="panel login-card"><div class="brand" style="margin-bottom:6px"><span class="dot"></span>Deskfolio</div><h1>Admin sign-in</h1><p class="muted small">Enter the admin password to open the inbox.</p><form id="loginForm"><label for="pw">Password</label><input id="pw" type="password" placeholder="Password" required autofocus><p class="err" id="loginErr"></p><button class="btn block mt16" type="submit">Sign in</button></form><p class="muted small hint">Demo gate: default password <code>deskfolio</code></p></div><div class="panel login-card" style="text-align:center"><h2 style="font-size:16px;margin:0 0 4px">Visitor?</h2><p class="muted small" style="margin:0 0 14px">This is the staff inbox. Customers use the portal: submit a ticket, track one by email, or browse the help center.</p><div class="row-btns" style="justify-content:center;flex-wrap:wrap"><a class="btn" href="#/portal">Support portal</a><a class="btn ghost" href="#/track">Track a ticket</a><a class="btn ghost" href="#/help">Help center</a></div></div></div>'+footer();
   $('#loginForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const v=$('#pw').value;
