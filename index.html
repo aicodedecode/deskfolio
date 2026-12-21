@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskfolio — lightweight help desk</title>
+<meta name="description" content="Deskfolio is a lightweight help desk: shared inbox, ticket threads, and a public support portal.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c10'/%3E%3Crect x='26' y='26' width='12' height='12' rx='3' fill='%232dd4bf'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0c10; --panel:rgba(255,255,255,.045); --border:rgba(255,255,255,.09);
+  --text:#e8eaed; --muted:#9aa3ad; --accent:#2dd4bf; --accent-dark:#052a24;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh; background:var(--bg); color:var(--text);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgba(45,212,191,.07), transparent 60%),
+    radial-gradient(700px 380px at 0% 110%, rgba(56,132,255,.05), transparent 60%);
+}
+a{color:inherit;text-decoration:none}
+.container{max-width:1080px;margin:0 auto;padding:0 20px 40px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.top{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);background:rgba(10,12,16,.75);border-bottom:1px solid var(--border)}
+.top-inner{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.02em}
+.dot{width:10px;height:10px;border-radius:3px;background:var(--accent);box-shadow:0 0 12px rgba(45,212,191,.55)}
+.top-actions{display:flex;gap:8px;align-items:center}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;backdrop-filter:blur(10px);animation:fadeUp .3s ease both}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:24px 0 8px}
+.stat{padding:14px 16px}
+.stat .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.list-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 4px}
+h1{font-size:20px;font-weight:700;margin:0}
+input,textarea,select{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 12px;font:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:rgba(45,212,191,.6);box-shadow:0 0 0 3px rgba(45,212,191,.14)}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+textarea{resize:vertical}
+.search{margin:14px 0 0}
+.filters{display:flex;gap:8px;margin:12px 0 14px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);color:var(--muted);font-size:13px;cursor:pointer}
+.chip:hover{color:var(--text)}
+.chip.active{color:var(--accent-dark);background:var(--accent);border-color:var(--accent);font-weight:600}
+.chip .cnt{opacity:.75;font-weight:500}
+.list{overflow:hidden}
+.row{display:grid;grid-template-columns:52px 1fr 150px 96px 96px 130px;gap:12px;align-items:center;padding:14px 16px;border-top:1px solid var(--border)}
+.row:first-child{border-top:none}
+.row:hover{background:rgba(255,255,255,.03)}
+.row .title{font-weight:600}
+.row .tags{color:var(--muted);font-size:12.5px}
+.ref{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.right{text-align:right}
+.empty{padding:36px;text-align:center}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-open{color:#2dd4bf;background:rgba(45,212,191,.12)}
+.b-pending{color:#f0b429;background:rgba(240,180,41,.12)}
+.b-resolved{color:#4ade80;background:rgba(74,222,128,.12)}
+.b-closed{color:#9aa3ad;background:rgba(154,163,173,.12)}
+.p-urgent{color:#f87171;background:rgba(248,113,113,.12)}
+.p-high{color:#fbbf24;background:rgba(251,191,36,.12)}
+.p-normal{color:#a8b3bd;background:rgba(148,163,184,.12)}
+.p-low{color:#64748b;background:rgba(100,116,139,.15)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--accent-dark);border:none;border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn.ghost:hover{border-color:rgba(255,255,255,.22);filter:none}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.block{width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.form-card{max-width:680px;width:100%;margin:28px auto;padding:24px 24px 28px}
+.login-wrap{min-height:calc(100vh - 120px);display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{width:380px;max-width:100%;padding:32px}
+.hint{margin-top:16px;border-top:1px solid var(--border);padding-top:12px}
+code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px;font-size:12.5px}
+.copyline code{display:block;word-break:break-all;padding:10px 12px;margin:12px 0}
+.row-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.err{color:#f87171;font-size:13px;min-height:18px;margin:10px 0 0}
+.mt12{margin-top:12px}
+.mt16{margin-top:16px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.back{display:inline-block;margin-top:26px}
+.detail-card{margin-top:14px;padding:24px}
+.detail-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.detail-grid{display:grid;grid-template-columns:110px 1fr;gap:8px 16px;margin:18px 0 4px;padding-top:16px;border-top:1px solid var(--border)}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end;margin-top:16px}
+.controls .btn{width:100%}
+.section-title{font-weight:700;font-size:16px;margin:0 0 4px}
+.thread{margin:18px 0 6px;display:flex;flex-direction:column}
+.msg{display:flex;flex-direction:column;gap:5px;margin:0 0 16px}
+.msg .who{font-size:12px;color:var(--muted)}
+.msg .bubble{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;padding:12px 14px;white-space:pre-wrap;max-width:760px}
+.msg.admin .bubble{border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.06)}
+.reply-card{margin-top:20px;padding:18px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px}
+.right-actions{display:flex;justify-content:flex-end}
+.portal-wrap{min-height:calc(100vh - 120px);display:flex;align-items:center;justify-content:center;padding:20px 0}
+.ticket-link{color:var(--accent);font-weight:600}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 28px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(20,24,29,.95);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:all .25s ease;z-index:50}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:860px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:44px 1fr 90px 100px}
+  .row .hide-sm{display:none}
+  .grid2{grid-template-columns:1fr}
+  .controls{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+const DAY=864e5,HOUR=36e5;
+const K='deskfolio_db_v1',S='deskfolio_admin';
+const ADMIN_HASH='df56691d85d94824a1e51a224ff5d6eef022c91e6e983ddf36719a91fa019956';
+const STATUS=['open','pending','resolved','closed'];
+const PRIO=['low','normal','high','urgent'];
+const KEYS=['K7MQ2XPN','B4TW81ZD','R9HC3VLS','M2PJ7KQT','W6DN4FXY','T3BK8ZRM','Q5VS92LC','X8DN36HT','Z4KP71MW','F7JR28QN','H3TW95BD','C6MV42XK'];
+const RAW=[
+["Cannot export reports to PDF","Since yesterday the Export button on the Reports page spins for a while and then nothing downloads. Tried Chrome and Firefox, cleared cache, same result. This report goes to my manager every Friday so I need it working soon.","Priya Sharma","priya.sharma@brightloop.io","high","open",["bug","reports"],0.2,[["admin","Thanks for the report, Priya. We reproduced it on our side and the team is on it. Could you share the exact Chrome version from chrome://version so we can narrow it down?",3]]],
+["SSO login loop on Safari","Signing in with Google works on Chrome but on Safari it bounces back to the login screen forever. Two of my teammates on Macs see the same thing. Chrome on the same Mac is fine.","Daniel Osei","daniel@northbeam.co","urgent","open",["bug","sso"],0.6,[["admin","Confirmed on Safari 17 as well. A fix is in testing and should ship this week. As a workaround, Chrome or Firefox sign-in works meanwhile.",5]]],
+["Card charged twice for the same invoice","My bank shows two charges of the same amount on the 14th for invoice INV-2041. Only one invoice in my billing page. Please refund the duplicate.","Meera Iyer","meera@finlight.in","high","pending",["billing"],1.1,[["admin","Sorry about that. We found the duplicate charge on our side and started the refund today; banks usually post it in 3 to 5 working days.",4],["customer","Noted, thank you. I will wait for the refund to reflect and hold off on the bank dispute if it lands this week.",26]]],
+["How do I add teammates to my workspace?","I am on the Team plan and cannot find where to invite colleagues. Is there a seat limit on my plan?","Tom Becker","tom.becker@labninelabs.com","normal","open",["onboarding"],1.8,[]],
+["Webhook rate limits for the events API","We send around 5,000 events per hour during peak and started receiving 429s. What are the exact rate limits and can they be raised for our plan?","Ananya Rao","ananya@stackforge.dev","normal","open",["api","integrations"],2.4,[]],
+["Data export request (all account data)","Per our data processing agreement we need a full export of all data associated with our workspace, in a machine-readable format. Please advise on the process and timeline.","Lucas Fernandes","lucas@verdantly.eu","high","open",["privacy","compliance"],3.2,[]],
+["Mobile app crashes when uploading photos","On the Android app, uploading any photo over 5 MB crashes the app immediately. Version 4.2.1 on a Pixel 8. Downgrading to 4.1 avoided it.","Sara Khan","sara.khan@palletpro.app","urgent","pending",["bug","mobile"],4,[["admin","Thanks for the version details. We can reproduce on Pixel 8 with photos over 5 MB and a fix is queued for the next release. We will update you here.",6]]],
+["Feature request: dark mode for the dashboard","Our ops team stares at the dashboard all day and the bright theme is rough in the evenings. A dark mode would be a small change with a big quality of life win.","Vikram Nair","vikram@driftworks.io","low","open",["feature-request"],5.5,[]],
+["Trial extension request","We are still evaluating the product with two more stakeholders and need about two more weeks of the trial before deciding on the annual plan.","Emma Lindqvist","emma@harborstack.se","low","resolved",["billing","trial"],6.7,[]],
+["Invoice shows old plan price after upgrade","We upgraded from Starter to Growth last week but the latest invoice still shows the Starter price. The plan page shows Growth. Please correct the invoice.","Rohit Malhotra","rohit@quantivo.in","normal","resolved",["billing"],8.1,[]],
+["How to rotate the API key safely?","An ex-contractor still has our production API key. What is the correct way to rotate it without downtime for our background jobs?","Jonas Weber","jonas@atlasgrid.de","high","closed",["security","api"],9.4,[]],
+["Email notifications arrive hours late","Ticket notification emails reach my inbox 2 to 4 hours after the event. Slack notifications arrive instantly, so it seems specific to email delivery.","Fatima Noor","fatima@lenswork.media","normal","closed",["notifications"],10.6,[]]
+];
+let DB=null;
+const Q={filter:'all',q:''};
+function seed(){
+  const now=Date.now();
+  return {v:1,seq:RAW.length,tickets:RAW.map((r,i)=>{
+    const created=now-Math.round(r[7]*DAY);
+    return {id:i+1,key:KEYS[i],title:r[0],body:r[1],name:r[2],email:r[3],priority:r[4],status:r[5],tags:r[6].slice(),createdAt:created,updatedAt:created+3*HOUR,
+      messages:(r[8]||[]).map(m=>({author:m[0],body:m[1],at:created+m[2]*HOUR}))};
+  })};
+}
+function load(){try{DB=JSON.parse(localStorage.getItem(K))}catch(e){DB=null}if(!DB||DB.v!==1||!Array.isArray(DB.tickets)){DB=seed();save()}}
+function save(){localStorage.setItem(K,JSON.stringify(DB))}
+async function sha256hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function fmtDate(ts){const d=new Date(ts);return d.toLocaleDateString('en',{month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'})}
+function randKey(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<8;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+function badge(st){return '<span class="badge b-'+st+'">'+cap(st)+'</span>'}
+function pbadge(p){return '<span class="badge p-'+p+'">'+cap(p)+'</span>'}
+function isAdmin(){return sessionStorage.getItem(S)==='1'}
+function go(h){if(location.hash===h){render()}else{location.hash=h}}
+function copyText(txt,btn){navigator.clipboard.writeText(txt).then(()=>{const old=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=old,1500)})}
+function topAdmin(locked){
+  return '<header class="top"><div class="container top-inner"><a class="brand" href="#/"><span class="dot"></span>Deskfolio</a><div class="top-actions"><a class="btn ghost sm" href="#/portal">Portal</a>'+(locked?'':'<button class="btn ghost sm" id="signOut">Sign out</button>')+'</div></div></header>';
+}
+function topPortal(){return '<header class="top"><div class="container top-inner"><a class="brand" href="#/portal"><span class="dot"></span>Deskfolio</a><span class="muted small">Support portal</span></div></header>'}
+function footer(){return '<footer class="foot">Deskfolio · lightweight help desk · demo data stays in this browser</footer>'}
+function stat(n,l){return '<div class="stat"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'}
+function threadHTML(t){
+  let out='<div class="msg"><div class="who">'+esc(t.name)+' · '+fmtDate(t.createdAt)+'</div><div class="bubble">'+esc(t.body||'No description.')+'</div></div>';
+  (t.messages||[]).forEach(m=>{
+    out+='<div class="msg'+(m.author==='admin'?' admin':'')+'"><div class="who">'+(m.author==='admin'?'Support':esc(t.name))+' · '+fmtDate(m.at)+'</div><div class="bubble">'+esc(m.body)+'</div></div>';
+  });
+  return out;
+}
+function viewLogin(){
+  $('#app').innerHTML=topAdmin(true)+'<div class="login-wrap"><div class="panel login-card"><div class="brand" style="margin-bottom:6px"><span class="dot"></span>Deskfolio</div><h1>Admin sign-in</h1><p class="muted small">Enter the admin password to open the inbox.</p><form id="loginForm"><label for="pw">Password</label><input id="pw" type="password" placeholder="Password" required autofocus><p class="err" id="loginErr"></p><button class="btn block mt16" type="submit">Sign in</button></form><p class="muted small hint">Demo gate: default password <code>deskfolio</code></p></div></div>'+footer();
+  $('#loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const v=$('#pw').value;
+    if(await sha256hex(v)===ADMIN_HASH){sessionStorage.setItem(S,'1');go('#/')}
+    else{$('#loginErr').textContent='Wrong password.'}
+  });
+}
+function rowsHTML(){
+  const q=Q.q.trim().toLowerCase();
+  let list=DB.tickets.filter(t=>(Q.filter==='all'||t.status===Q.filter)&&(!q||(t.title+' '+t.name+' '+t.email+' '+(t.tags||[]).join(' ')).toLowerCase().includes(q)));
+  list=list.slice().sort((a,b)=>b.updatedAt-a.updatedAt);
+  if(!list.length)return '<div class="empty muted">No tickets match.</div>';
+  return list.map(t=>'<a class="row" href="#/t/'+t.id+'"><span class="ref">#'+t.id+'</span><span><div class="title">'+esc(t.title)+'</div><div class="tags">'+esc((t.tags||[]).join(', '))+'</div></span><span class="hide-sm muted small">'+esc(t.name)+'</span>'+badge(t.status)+'<span class="hide-sm">'+pbadge(t.priority)+'</span><span class="right hide-sm muted small">'+fmtDate(t.updatedAt)+'</span></a>').join('');
+}
+function viewInbox(){
+  const ts=DB.tickets;
+  const c=s=>ts.filter(t=>t.status===s).length;
+  const counts={open:c('open'),pending:c('pending'),resolved:c('resolved'),closed:c('closed'),all:ts.length};
+  const chips=['all'].concat(STATUS).map(s=>'<a class="chip'+(Q.filter===s?' active':'')+'" data-f="'+s+'" href="#">'+(s==='all'?'All':cap(s))+' <span class="cnt">'+counts[s]+'</span></a>').join('');
+  $('#app').innerHTML=topAdmin()+'<main class="container"><div class="stats">'
+    +stat(counts.all,'Total')+stat(counts.open,'Open')+stat(counts.pending,'Pending')+stat(counts.resolved,'Resolved')+stat(counts.closed,'Closed')
+    +'</div><div class="list-head"><h1>Inbox</h1><button class="btn ghost sm" id="resetDemo">Reset demo data</button></div>'
+    +'<input class="search" id="q" placeholder="Search title, requester or tag..." value="'+esc(Q.q)+'">'
+    +'<div class="filters">'+chips+'</div><div class="panel list" id="listWrap">'+rowsHTML()+'</div></main>'+footer();
+  $('#signOut').addEventListener('click',()=>{sessionStorage.removeItem(S);go('#/')});
+  $('#resetDemo').addEventListener('click',()=>{if(confirm('Reset demo data? This restores the seeded tickets and clears anything added.')){localStorage.removeItem(K);load();render();toast('Demo data reset')}});
+  $('#q').addEventListener('input',e=>{Q.q=e.target.value;$('#listWrap').innerHTML=rowsHTML()});
+  document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',e=>{e.preventDefault();Q.filter=ch.getAttribute('data-f');render()}));
+}
+function viewTicket(idStr){
+  const t=DB.tickets.find(x=>String(x.id)===String(idStr));
+  if(!t)return viewNotFound();
+  $('#app').innerHTML=topAdmin()+'<main class="container"><a class="muted small back" href="#/">&larr; Back to inbox</a>'
+    +'<div class="panel detail-card"><div class="detail-head"><h1>'+esc(t.title)+'</h1>'+badge(t.status)+'</div>'
+    +'<div class="detail-grid"><span class="muted small">Requester</span><span>'+esc(t.name)+' &lt;'+esc(t.email)+'&gt;</span><span class="muted small">Created</span><span>'+fmtDate(t.createdAt)+'</span></div>'
+    +'<form id="saveForm"><div class="controls"><div><label for="fStatus">Status</label><select id="fStatus">'+STATUS.map(s=>'<option'+(s===t.status?' selected':'')+'>'+cap(s)+'</option>').join('')+'</select></div>'
+    +'<div><label for="fPrio">Priority</label><select id="fPrio">'+PRIO.map(p=>'<option'+(p===t.priority?' selected':'')+'>'+cap(p)+'</option>').join('')+'</select></div>'
+    +'<div><label for="fTags">Tags</label><input id="fTags" placeholder="billing, bug" value="'+esc((t.tags||[]).join(', '))+'"></div></div>'
+    +'<div class="mt12 right-actions"><button class="btn ghost sm" type="submit">Save changes</button></div></form></div>'
+    +'<div class="panel detail-card"><p class="section-title">Conversation</p><div class="thread">'+threadHTML(t)+'</div>'
+    +(t.status==='closed'?'<p class="muted small">This ticket is closed.</p>'
+      :'<form id="replyForm" class="reply-card"><label for="fReply">Reply as support</label><textarea id="fReply" rows="4" placeholder="Write a reply to the customer..." required></textarea><div class="mt12 right-actions"><button class="btn" type="submit">Send reply</button></div></form>')
+    +'</div></main>'+footer();
+  $('#saveForm').addEventListener('submit',e=>{e.preventDefault();t.status=$('#fStatus').value.toLowerCase();t.priority=$('#fPrio').value.toLowerCase();t.tags=$('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean);t.updatedAt=Date.now();save();render();toast('Ticket updated')});
+  const rf=$('#replyForm');if(rf)rf.addEventListener('submit',e=>{e.preventDefault();t.messages.push({author:'admin',body:$('#fReply').value.trim(),at:Date.now()});t.updatedAt=Date.now();save();render();toast('Reply sent')});
+  $('#signOut').addEventListener('click',()=>{sessionStorage.removeItem(S);go('#/')});
+}
+function viewPortal(){
+  $('#app').innerHTML=topPortal()+'<main class="container"><div class="portal-wrap"><div class="panel form-card"><h1>Get help</h1><p class="muted small">Describe the issue and the support team will reply on this page.</p>'
+    +'<form id="portalForm"><div class="grid2"><div><label for="pName">Your name</label><input id="pName" placeholder="Priya Sharma"></div><div><label for="pEmail">Your email</label><input id="pEmail" type="email" placeholder="priya@example.com" required></div></div>'
+    +'<label for="pTitle">Subject</label><input id="pTitle" placeholder="Short summary of the issue" required>'
+    +'<label for="pBody">Description</label><textarea id="pBody" rows="6" placeholder="What happened, what you expected, and anything already tried." required></textarea>'
+    +'<div class="mt16 right-actions"><button class="btn" type="submit">Submit ticket</button></div></form>'
+    +'<p class="mt16 muted small">Already have a ticket? <a class="ticket-link" href="#/track">Track it</a></p></div></div></main>'+footer();
+  $('#portalForm').addEventListener('submit',e=>{e.preventDefault();
+    const t={id:++DB.seq,key:randKey(),title:$('#pTitle').value.trim(),body:$('#pBody').value.trim(),name:$('#pName').value.trim()||$('#pEmail').value.trim(),email:$('#pEmail').value.trim(),priority:'normal',status:'open',tags:[],createdAt:Date.now(),updatedAt:Date.now(),messages:[]};
+    DB.tickets.push(t);save();go('#/portal/sent/'+t.key);
+  });
+}
+function viewSent(key){
+  const t=DB.tickets.find(x=>x.key===key);
+  if(!t)return viewNotFound();
+  const link=location.origin+location.pathname+'#/c/'+key;
+  $('#app').innerHTML=topPortal()+'<div class="portal-wrap"><div class="panel login-card"><h1>Ticket #'+t.id+' created</h1><p class="muted small">The support team will reply on this page. Save this link to track the conversation:</p><p class="copyline"><code id="tlink">'+esc(link)+'</code></p><div class="row-btns"><a class="btn" href="#/c/'+key+'">Open ticket</a><button class="btn ghost" id="copyLink">Copy link</button></div><p class="mt16" style="text-align:center"><a class="muted small" href="#/portal">Submit another ticket</a></p></div></div>'+footer();
+  $('#copyLink').addEventListener('click',function(){copyText(link,this)});
+}
+function viewTrack(){
+  $('#app').innerHTML=topPortal()+'<main class="container"><div class="portal-wrap"><div class="panel form-card"><h1>Track a ticket</h1><p class="muted small">Enter the email you used and the ticket number.</p><form id="trackForm"><label for="tEmail">Email</label><input id="tEmail" type="email" required><label for="tNum">Ticket number</label><input id="tNum" type="number" min="1" required><p class="err" id="trackErr"></p><button class="btn mt16" type="submit">Open ticket</button></form></div></div></main>'+footer();
+  $('#trackForm').addEventListener('submit',e=>{e.preventDefault();
+    const em=$('#tEmail').value.trim().toLowerCase(),n=parseInt($('#tNum').value,10);
+    const t=DB.tickets.find(x=>x.id===n&&x.email.toLowerCase()===em);
+    if(t){go('#/c/'+t.key)}else{$('#trackErr').textContent='No ticket found for that email and number.'}
+  });
+}
+function viewCustomer(key){
+  const t=DB.tickets.find(x=>x.key===key);
+  if(!t)return viewNotFound();
+  $('#app').innerHTML=topPortal()+'<main class="container"><div class="panel detail-card" style="margin-top:24px">'
+    +'<div class="detail-head"><h1>'+esc(t.title)+'</h1>'+badge(t.status)+'</div>'
+    +'<p class="muted small" style="margin:8px 0 0">Ticket #'+t.id+' · '+esc(t.name)+'</p>'
+    +'<div class="thread">'+threadHTML(t)+'</div>'
+    +(t.status==='closed'?'<p class="muted small">This ticket is closed. Create a new ticket if you need more help.</p>'
+      :'<form id="cReply" class="reply-card"><label for="fReply">Add a reply</label><textarea id="fReply" rows="4" placeholder="Add more detail, or answer the support team..." required></textarea><div class="mt12 right-actions"><button class="btn" type="submit">Send reply</button></div></form>')
+    +'</div></main>'+footer();
+  const f=$('#cReply');if(f)f.addEventListener('submit',e=>{e.preventDefault();t.messages.push({author:'customer',body:$('#fReply').value.trim(),at:Date.now()});t.updatedAt=Date.now();save();render();toast('Reply added')});
+}
+function viewNotFound(){
+  $('#app').innerHTML=topPortal()+'<div class="portal-wrap"><div class="panel login-card" style="text-align:center"><h1>Not found</h1><p class="muted small">That ticket does not exist (or the link is wrong).</p><div class="row-btns mt16"><a class="btn ghost" href="#/portal">Support portal</a><a class="btn ghost" href="#/">Admin inbox</a></div></div></div>'+footer();
+}
+function render(){
+  let h=location.hash||'#/'
+  if(h.charAt(0)==='#')h=h.slice(1);
+  if(h.charAt(0)==='/')h=h.slice(1);
+  const p=h.split('/');
+  if(p[0]==='portal'){p[1]==='sent'?viewSent(decodeURIComponent(p[2]||'')):viewPortal();return}
+  if(p[0]==='track'){viewTrack();return}
+  if(p[0]==='c'){viewCustomer(decodeURIComponent(p[1]||''));return}
+  if(p[0]==='t'){if(!isAdmin())return viewLogin();viewTicket(p[1]);return}
+  if(!isAdmin())return viewLogin();
+  viewInbox();
+}
+window.addEventListener('hashchange',render);
+load();render();
+</script>
+</body>
+</html>
