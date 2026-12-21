@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Ticket {
+  id             Int      @id @default(autoincrement())
+  title          String
+  body           String   @default("")
+  requesterName  String
+  requesterEmail String
+  priority       String   @default("normal")
+  status         String   @default("open")
+  tags           String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+}
