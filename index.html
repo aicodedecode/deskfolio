@@ -218,7 +218,7 @@ function copyText(txt,btn){navigator.clipboard.writeText(txt).then(()=>{const ol
 function topAdmin(locked){
   return '<header class="top"><div class="container top-inner"><a class="brand" href="#/"><span class="dot"></span>Deskfolio</a><div class="top-actions"><a class="btn ghost sm" href="#/portal">Portal</a>'+(locked?'':'<a class="btn ghost sm" href="#/metrics">Metrics</a><button class="btn ghost sm" id="signOut">Sign out</button>')+'</div></div></header>';
 }
-function topPortal(){return '<header class="top"><div class="container top-inner"><a class="brand" href="#/portal"><span class="dot"></span>Deskfolio</a><a class="btn ghost sm" href="#/help">Help</a><span class="muted small">Support portal</span></div></div></header>'}
+function topPortal(){return '<header class="top"><div class="container top-inner"><a class="brand" href="#/portal"><span class="dot"></span>Deskfolio</a><a class="btn ghost sm" href="#/help">Help</a><span class="muted small">Support portal</span></div></header>'}
 function footer(){return '<footer class="foot">Deskfolio · lightweight help desk · demo data stays in this browser</footer>'}
 function stat(n,l){return '<div class="stat"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'}
 function threadHTML(t){
