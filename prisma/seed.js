@@ -2,6 +2,7 @@ const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
 const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 const now = Date.now();
 
 const tickets = [
@@ -19,11 +20,24 @@ const tickets = [
   { title: "Email notifications arrive hours late", body: "Ticket notification emails reach my inbox 2 to 4 hours after the event. Slack notifications arrive instantly, so it seems specific to email delivery.", requesterName: "Fatima Noor", requesterEmail: "fatima@lenswork.media", priority: "normal", status: "closed", tags: "notifications", ago: 10.6 }
 ];
 
+// messages[idx] attaches to the ticket created at that index
+const messages = {
+  0: [{ author: "admin", body: "Thanks for the report, Priya. We reproduced it on our side and the team is on it. Could you share the exact Chrome version from chrome://version so we can narrow it down?", hoursAfter: 3 }],
+  1: [{ author: "admin", body: "Confirmed on Safari 17 as well. A fix is in testing and should ship this week. As a workaround, Chrome or Firefox sign-in works meanwhile.", hoursAfter: 5 }],
+  2: [
+    { author: "admin", body: "Sorry about that. We found the duplicate charge on our side and started the refund today; banks usually post it in 3 to 5 working days.", hoursAfter: 4 },
+    { author: "customer", body: "Noted, thank you. I will wait for the refund to reflect and hold off on the bank dispute if it lands this week.", hoursAfter: 26 }
+  ],
+  6: [{ author: "admin", body: "Thanks for the version details. We can reproduce on Pixel 8 with photos over 5 MB and a fix is queued for the next release. We will update you here.", hoursAfter: 6 }]
+};
+
 async function main() {
+  await prisma.message.deleteMany();
   await prisma.ticket.deleteMany();
-  for (const t of tickets) {
+  for (let i = 0; i < tickets.length; i++) {
+    const t = tickets[i];
     const created = new Date(now - t.ago * DAY);
-    await prisma.ticket.create({
+    const saved = await prisma.ticket.create({
       data: {
         title: t.title,
         body: t.body,
@@ -33,11 +47,21 @@ async function main() {
         status: t.status,
         tags: t.tags,
         createdAt: created,
-        updatedAt: new Date(created.getTime() + 3 * 60 * 60 * 1000)
+        updatedAt: new Date(created.getTime() + 3 * HOUR)
       }
     });
+    for (const m of messages[i] || []) {
+      await prisma.message.create({
+        data: {
+          ticketId: saved.id,
+          author: m.author,
+          body: m.body,
+          createdAt: new Date(created.getTime() + m.hoursAfter * HOUR)
+        }
+      });
+    }
   }
-  console.log("Seeded " + tickets.length + " tickets.");
+  console.log("Seeded " + tickets.length + " tickets with threads.");
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

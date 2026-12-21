@@ -9,9 +9,12 @@ export default function TopBar() {
           <span className="dot" />
           Deskfolio
         </Link>
-        <form action={signOutAction}>
-          <button className="btn ghost sm" type="submit">Sign out</button>
-        </form>
+        <div className="top-actions">
+          <Link href="/portal" className="btn ghost sm">Portal</Link>
+          <form action={signOutAction}>
+            <button className="btn ghost sm" type="submit">Sign out</button>
+          </form>
+        </div>
       </div>
     </header>
   );
