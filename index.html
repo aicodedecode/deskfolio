@@ -154,6 +154,7 @@ const MACROS=[
  {name:'Close with thanks', body:'Glad this is sorted. Closing the ticket for now; reply here any time if it comes back.'}
 ];
 const SLA_HOURS={urgent:4,high:8,normal:24,low:72};
+const ADMIN_HASH='df56691d85d94824a1e51a224ff5d6eef022c91e6e983ddf36719a91fa019956';
 const STATUS=['open','pending','resolved','closed'];
 const PRIO=['low','normal','high','urgent'];
 const KEYS=['K7MQ2XPN','B4TW81ZD','R9HC3VLS','M2PJ7KQT','W6DN4FXY','T3BK8ZRM','Q5VS92LC','X8DN36HT','Z4KP71MW','F7JR28QN','H3TW95BD','C6MV42XK'];
@@ -369,7 +370,7 @@ function viewNotFound(){
   $('#app').innerHTML=topPortal()+'<div class="portal-wrap"><div class="panel login-card" style="text-align:center"><h1>Not found</h1><p class="muted small">That ticket does not exist (or the link is wrong).</p><div class="row-btns mt16"><a class="btn ghost" href="#/portal">Support portal</a><a class="btn ghost" href="#/">Admin inbox</a></div></div></div>'+footer();
 }
 function render(){
-  let h=location.hash||'#\/';
+  let h=location.hash||'#\\/';
   if(h.charAt(0)==='#')h=h.slice(1);
   if(h.charAt(0)==='/')h=h.slice(1);
   const p=h.split('/');
